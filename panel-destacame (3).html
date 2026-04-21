@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Email — Destácame</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#00A3E0;--dark:#1A2B4C;--blue-light:#e6f6fd;--blue-mid:#b3e4f5;
+  --gray:#f0f3f7;--gray2:#e2e8f0;--gray3:#c5cdd9;
+  --text:#1a2b4c;--muted:#6b7a99;--success:#00b894;--danger:#e74c3c;
+  --radius:8px;--radius-lg:12px;
+  --shadow:0 1px 4px rgba(26,43,76,.08),0 2px 12px rgba(26,43,76,.06)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--gray);color:var(--text);font-size:13px;line-height:1.5;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--dark);color:white;padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.25);position:sticky;top:0;z-index:300}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo-svg{height:28px;width:auto;filter:brightness(0) invert(1)}
+.header-divider{width:1px;height:24px;background:rgba(255,255,255,.2)}
+.header-title{font-size:14px;font-weight:500;color:rgba(255,255,255,.85)}
+.header-sub{font-size:11px;color:rgba(255,255,255,.45);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:12px}
+.live-indicator{display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.6)}
+.live-dot{width:7px;height:7px;background:#00e676;border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#ts{font-size:11px;color:rgba(255,255,255,.45)}
+
+.main{max-width:1700px;margin:0 auto;padding:1.5rem 2rem 3rem}
+
+/* FILTERS — first section, sticky enough */
+.filters-box{background:white;border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:1.25rem;position:relative;z-index:200}
+.filters-header{background:var(--dark);padding:10px 20px;display:flex;align-items:center;gap:8px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.fh-title{font-size:12px;font-weight:600;color:white}
+.fh-count{font-size:11px;color:rgba(255,255,255,.5);margin-left:auto}
+.filters-body{padding:14px 20px}
+.filters-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.f-group{display:flex;flex-direction:column;gap:4px}
+.f-group label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--blue)}
+.f-group select,.f-group input[type=date]{
+  height:36px;padding:0 10px;background:white;
+  border:2px solid var(--blue-mid);border-radius:var(--radius);
+  color:var(--text);font-size:12px;font-family:'Inter',sans-serif;
+  outline:none;transition:border-color .15s,box-shadow .15s;min-width:120px
+}
+.f-group select:hover,.f-group input[type=date]:hover{border-color:var(--blue)}
+.f-group select:focus,.f-group input[type=date]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,163,224,.14)}
+
+/* Multiselect */
+.ms-wrap{position:relative}
+.ms-btn{
+  height:36px;padding:0 10px;background:white;
+  border:2px solid var(--blue-mid);border-radius:var(--radius);
+  color:var(--text);font-size:12px;font-family:'Inter',sans-serif;
+  cursor:pointer;display:flex;align-items:center;gap:6px;
+  min-width:155px;outline:none;transition:border-color .15s,box-shadow .15s;user-select:none
+}
+.ms-btn:hover,.ms-btn.open{border-color:var(--blue)}
+.ms-btn.open{box-shadow:0 0 0 3px rgba(0,163,224,.14)}
+.ms-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+.ms-badge{background:var(--blue);color:white;font-size:10px;font-weight:700;padding:1px 5px;border-radius:9px;display:none;flex-shrink:0}
+.ms-badge.on{display:inline}
+.ms-arrow{font-size:8px;color:var(--muted);flex-shrink:0;transition:transform .15s}
+.ms-btn.open .ms-arrow{transform:rotate(180deg)}
+/* KEY: position:fixed so dropdowns escape all overflow contexts */
+.ms-dd{
+  display:none;position:fixed;
+  background:white;border:2px solid var(--blue);border-radius:var(--radius);
+  box-shadow:0 8px 30px rgba(0,0,0,.16);z-index:9999;
+  min-width:220px;max-height:280px;overflow-y:auto
+}
+.ms-dd.open{display:block}
+.ms-search{padding:7px;border-bottom:1px solid var(--gray2);position:sticky;top:0;background:white}
+.ms-search input{width:100%;height:28px;padding:0 8px;border:1.5px solid var(--gray2);border-radius:5px;font-size:12px;font-family:'Inter',sans-serif;outline:none}
+.ms-search input:focus{border-color:var(--blue)}
+.ms-opts{padding:3px 0}
+.ms-opt{display:flex;align-items:center;gap:7px;padding:6px 12px;cursor:pointer;font-size:12px;transition:background .1s}
+.ms-opt:hover{background:var(--blue-light)}
+.ms-opt input[type=checkbox]{accent-color:var(--blue);width:13px;height:13px;flex-shrink:0;cursor:pointer}
+.ms-all{font-weight:600;color:var(--blue);border-bottom:1px solid var(--gray2);background:rgba(0,163,224,.03)}
+.ms-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.btn{height:36px;padding:0 16px;border:none;border-radius:var(--radius);cursor:pointer;font-size:12px;font-family:'Inter',sans-serif;font-weight:600;transition:all .15s}
+.btn-p{background:var(--blue);color:white;box-shadow:0 2px 6px rgba(0,163,224,.28)}
+.btn-p:hover{background:#0090c7}
+.btn-g{background:transparent;border:2px solid var(--gray3);color:var(--muted)}
+.btn-g:hover{border-color:var(--blue);color:var(--blue)}
+.f-actions{display:flex;gap:8px;align-self:flex-end}
+/* active chips */
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:8px 20px 12px;border-top:1px solid var(--gray2)}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--blue-light);border:1px solid var(--blue-mid);color:var(--dark);font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px}
+.chip-x{cursor:pointer;color:var(--blue);font-weight:700;font-size:12px;line-height:1;margin-left:2px}
+.chip-x:hover{color:var(--danger)}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:white;border-radius:var(--radius-lg);padding:14px 16px;border-left:4px solid var(--blue);box-shadow:var(--shadow);position:relative;cursor:default;transition:box-shadow .2s,transform .15s}
+.kpi:hover{box-shadow:0 4px 18px rgba(0,163,224,.18);transform:translateY(-1px)}
+.kpi-icon{font-size:17px;margin-bottom:4px}
+.kpi-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:3px}
+.kpi-value{font-size:22px;font-weight:700;color:var(--dark)}
+.kpi-value.blue{color:var(--blue)}
+.tip{visibility:hidden;opacity:0;position:absolute;bottom:calc(100%+7px);left:50%;transform:translateX(-50%);background:var(--dark);color:white;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;transition:opacity .2s;z-index:9998;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--dark)}
+.kpi:hover .tip{visibility:visible;opacity:1}
+
+/* TOPS */
+.tops-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+.top-card{background:white;border-radius:var(--radius-lg);padding:14px 18px;box-shadow:var(--shadow)}
+.top-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+.top-title.best{color:var(--success)} .top-title.worst{color:var(--danger)}
+.top-items{display:flex;gap:8px}
+.top-item{flex:1;border-radius:var(--radius);padding:8px 12px}
+.top-item.best{background:rgba(0,184,148,.07);border-left:3px solid var(--success)}
+.top-item.worst{background:rgba(231,76,60,.06);border-left:3px solid var(--danger)}
+.top-rank{font-size:10px;font-weight:700;margin-bottom:2px}
+.top-rank.best{color:var(--success)} .top-rank.worst{color:var(--danger)}
+.top-name{font-size:11px;color:var(--dark);font-weight:500;line-height:1.3;margin-bottom:3px;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-val{font-size:17px;font-weight:700}
+.top-val.best{color:var(--success)} .top-val.worst{color:var(--danger)}
+
+/* SUMMARY */
+.summary-row{display:flex;align-items:center;gap:12px;margin-bottom:.85rem}
+.summary-bar{flex:1;background:white;border:1.5px solid var(--blue-mid);border-radius:var(--radius);padding:9px 14px;font-size:12px;color:var(--dark);box-shadow:0 1px 4px rgba(0,163,224,.09)}
+.summary-bar strong{color:var(--blue)}
+.btn-export{height:36px;padding:0 16px;background:var(--dark);color:white;border:none;border-radius:var(--radius);font-size:12px;font-family:'Inter',sans-serif;font-weight:500;cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.btn-export:hover{background:#243a64}
+
+/* TABS */
+.table-outer{background:white;border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--gray2)}
+.tabs-bar{display:flex;border-bottom:2px solid var(--gray2);padding:0 4px}
+.tab{padding:10px 18px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tab:hover{color:var(--blue)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.t-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:17px;padding:0 5px;border-radius:9px;font-size:10px;font-weight:700}
+.tab.on .t-badge{background:var(--blue);color:white}
+.tab:not(.on) .t-badge{background:var(--gray2);color:var(--muted)}
+.unsent-note{background:rgba(243,156,18,.07);border:1px solid rgba(243,156,18,.22);border-radius:var(--radius);padding:9px 14px;font-size:12px;color:#7a4f00;margin:12px 14px 0}
+
+/* TABLE — resizable columns */
+.t-scroll{overflow-x:auto}
+table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+thead tr{background:var(--blue)}
+th{
+  padding:10px 12px;text-align:left;font-size:10px;text-transform:uppercase;
+  letter-spacing:.06em;color:white;font-weight:600;white-space:nowrap;
+  cursor:pointer;user-select:none;position:relative;
+  border-right:1px solid rgba(255,255,255,.15);
+  /* resizable */
+  resize:horizontal;overflow:hidden;min-width:60px
+}
+th:last-child{border-right:none}
+th:hover{background:rgba(255,255,255,.12)}
+th.sorted{background:rgba(255,255,255,.18)}
+th .arr{margin-left:3px;opacity:.6}
+th.sorted .arr{opacity:1}
+.num{text-align:right}
+th.num{text-align:right}
+td{padding:8px 12px;border-bottom:1px solid var(--gray2);color:var(--text);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* resizable td matches th width via table-layout:fixed */
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(0,163,224,.045)}
+tbody tr:nth-child(even) td{background:#fafbfd}
+tbody tr:nth-child(even):hover td{background:rgba(0,163,224,.045)}
+.badge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:18px;font-size:10px;font-weight:600;margin-right:3px;flex-shrink:0}
+.bmx{background:rgba(243,156,18,.12);color:#8b5a00;border:1px solid rgba(243,156,18,.3)}
+.bcl{background:rgba(0,163,224,.1);color:#005580;border:1px solid rgba(0,163,224,.28)}
+.bna{background:var(--gray2);color:var(--muted);border:1px solid var(--gray3)}
+.pct-hi{color:var(--success);font-weight:600}
+.pct-lo{color:var(--danger)}
+.num-v{font-variant-numeric:tabular-nums}
+.empty td{text-align:center;padding:3rem;color:var(--muted);font-size:13px}
+
+/* td cells with badge+text need flex */
+.name-cell{display:flex;align-items:center;gap:0}
+.name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem;color:var(--muted);gap:12px}
+.spinner{width:28px;height:28px;border:3px solid var(--gray2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-box{background:#fff5f5;border:1.5px solid #fcc;border-radius:var(--radius);padding:14px 18px;color:var(--danger);font-size:13px;margin-bottom:1rem;display:none;line-height:1.7}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <!-- Destácame logo inline SVG (checkmark + wordmark) -->
+    <svg height="26" viewBox="0 0 180 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+      <circle cx="20" cy="20" r="18" stroke="white" stroke-width="2.5"/>
+      <path d="M10 20 L17 27 L30 13" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="28" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="20" fill="white" letter-spacing="0.5">DESTÁCAME</text>
+    </svg>
+    <div class="header-divider"></div>
+    <div>
+      <div class="header-title">Panel de Campañas Email</div>
+      <div class="header-sub">HubSpot · tiempo real</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><div class="live-dot"></div>En vivo</div>
+    <div id="ts">Cargando…</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="err-box" id="err"></div>
+  <div id="loading" class="loading"><div class="spinner"></div><span>Conectando con Google Sheets…</span></div>
+
+  <div id="app" style="display:none">
+
+    <!-- 1. FILTERS FIRST -->
+    <div class="filters-box">
+      <div class="filters-header">
+        <span style="font-size:14px">🎛️</span>
+        <span class="fh-title">Filtros</span>
+        <span class="fh-count" id="fh-count"></span>
+      </div>
+      <div class="filters-body">
+        <div class="filters-row">
+          <div class="f-group">
+            <label>Año</label>
+            <select id="f-year"></select>
+          </div>
+          <div class="f-group">
+            <label>País</label>
+            <div class="ms-wrap" id="w-country"></div>
+          </div>
+          <div class="f-group">
+            <label>Campaña</label>
+            <div class="ms-wrap" id="w-campaign"></div>
+          </div>
+          <div class="f-group">
+            <label>Workflow</label>
+            <div class="ms-wrap" id="w-workflow"></div>
+          </div>
+          <div class="f-group">
+            <label>Desde</label>
+            <input type="date" id="f-from">
+          </div>
+          <div class="f-group">
+            <label>Hasta</label>
+            <input type="date" id="f-to">
+          </div>
+          <div class="f-actions">
+            <button class="btn btn-g" onclick="resetFilters()">↺ Resetear</button>
+          </div>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <!-- 2. KPIs -->
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <!-- 3. TOPS -->
+    <div class="tops-grid" id="tops-grid"></div>
+
+    <!-- 4. SUMMARY + EXPORT -->
+    <div class="summary-row">
+      <div class="summary-bar" id="summary-bar"></div>
+      <button class="btn-export" onclick="exportCSV()">📎 Exportar CSV</button>
+    </div>
+
+    <!-- 5. TABLE TABS -->
+    <div class="table-outer">
+      <div class="tabs-bar">
+        <button class="tab on" id="tab-sent" onclick="switchTab('sent')">
+          📨 Campañas enviadas <span class="t-badge" id="badge-sent">0</span>
+        </button>
+        <button class="tab" id="tab-unsent" onclick="switchTab('unsent')">
+          📭 Campañas no enviadas <span class="t-badge" id="badge-unsent">0</span>
+        </button>
+      </div>
+
+      <!-- SENT TABLE -->
+      <div id="panel-sent">
+        <div class="t-scroll">
+          <table id="tbl-sent">
+            <thead><tr>
+              <th style="width:220px" onclick="s('name')">Campaña <span class="arr" id="a-name">↕</span></th>
+              <th style="width:100px" onclick="s('dateStr')">Fecha <span class="arr" id="a-dateStr">↓</span></th>
+              <th style="width:220px" onclick="s('subject')">Asunto <span class="arr" id="a-subject">↕</span></th>
+              <th style="width:150px" onclick="s('campaignName')">Nombre campaña <span class="arr" id="a-campaignName">↕</span></th>
+              <th style="width:170px" onclick="s('workflowNames')">Workflow <span class="arr" id="a-workflowNames">↕</span></th>
+              <th style="width:100px" class="num" onclick="s('delivered')">Entregados <span class="arr" id="a-delivered">↕</span></th>
+              <th style="width:95px" class="num" onclick="s('openR')">% Apertura <span class="arr" id="a-openR">↕</span></th>
+              <th style="width:85px" class="num" onclick="s('clickR')">% Clicks <span class="arr" id="a-clickR">↕</span></th>
+              <th style="width:80px" class="num" onclick="s('ctr')">CTR (%) <span class="arr" id="a-ctr">↕</span></th>
+              <th style="width:110px" class="num" onclick="s('hardBounceR')">% Hard Bounce <span class="arr" id="a-hardBounceR">↕</span></th>
+              <th style="width:100px" class="num" onclick="s('unsub')">Cancelaciones <span class="arr" id="a-unsub">↕</span></th>
+              <th style="width:105px" class="num" onclick="s('unsubR')">% Cancelación <span class="arr" id="a-unsubR">↕</span></th>
+            </tr></thead>
+            <tbody id="tbody-sent"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- UNSENT TABLE -->
+      <div id="panel-unsent" style="display:none">
+        <div class="unsent-note">⚠️ Campañas con <strong>0 envíos</strong> registrados. Pueden estar pendientes, pausadas o en error.</div>
+        <div class="t-scroll">
+          <table id="tbl-unsent">
+            <thead><tr>
+              <th style="width:260px" onclick="u('name')">Campaña <span class="arr" id="u-name">↕</span></th>
+              <th style="width:100px" onclick="u('dateStr')">Fecha <span class="arr" id="u-dateStr">↓</span></th>
+              <th style="width:240px" onclick="u('subject')">Asunto <span class="arr" id="u-subject">↕</span></th>
+              <th style="width:160px" onclick="u('campaignName')">Nombre campaña <span class="arr" id="u-campaignName">↕</span></th>
+              <th style="width:190px" onclick="u('workflowNames')">Workflow <span class="arr" id="u-workflowNames">↕</span></th>
+              <th style="width:110px" onclick="u('country')">País <span class="arr" id="u-country">↕</span></th>
+            </tr></thead>
+            <tbody id="tbody-unsent"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /app -->
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const SHEET_ID='1BiHdtNBEiB1fvKsxws2WXbdZNsWSJfe0_MFxNoR4yIw';
+const GID='1207263521';
+const API=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}`;
+// ─────────────────────────────────────────────────────────────────────────────
+
+let allSent=[], allUnsent=[], filtSent=[], filtUnsent=[];
+let sKey='dateStr', sDir=-1, uKey='dateStr', uDir=-1;
+let activeTab='sent';
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const pN=v=>{const x=parseFloat(String(v||'').replace(',','.'));return isNaN(x)?null:x;};
+
+function parseWF(raw){
+  if(!raw) return [];
+  const s=String(raw).trim();
+  if(s===''||s==='[]') return [];
+  // Handle "["Name1","Name2"]" or '[Name1, Name2]'
+  if(s.startsWith('[')){
+    try{
+      const a=JSON.parse(s.replace(/'/g,'"'));
+      return Array.isArray(a)?a.map(x=>String(x).trim()).filter(Boolean):[];
+    }catch{
+      return s.replace(/[\[\]"']/g,'').split(',').map(x=>x.trim()).filter(Boolean);
+    }
+  }
+  return s?[s]:[];
+}
+
+function ctry(n){
+  if(!n) return 'NA';
+  const u=n.toUpperCase();
+  return u.startsWith('MX ')||u.startsWith('MX-')?'MX':u.startsWith('CL ')||u.startsWith('CL-')?'CL':'NA';
+}
+
+const fD=d=>d?d.split('-').reverse().join('/'):'—';
+const fN=v=>(!v&&v!==0)?'—':Number(v).toLocaleString('es-CL');
+
+function pct(v,dec=1,hi=10){
+  if(v===null||v===undefined) return '<span style="color:var(--muted)">—</span>';
+  const s=v.toFixed(dec)+'%';
+  return `<span class="${v>=hi?'pct-hi':v<1&&v>0?'':'num-v'}">${s}</span>`;
+}
+
+// ── LOAD ──────────────────────────────────────────────────────────────────────
+async function load(){
+  try{
+    const res=await fetch(API);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const txt=await res.text();
+    const json=JSON.parse(txt.replace(/^[^(]+\(/,'').replace(/\);?\s*$/,''));
+    const tbl=json.table;
+    if(!tbl||!tbl.rows) throw new Error('Sin datos');
+
+    // Map column labels exactly
+    const cols=tbl.cols.map(c=>(c.label||'').trim());
+    const colsL=cols.map(c=>c.toLowerCase());
+    const ci=lbl=>colsL.findIndex(c=>c===lbl.toLowerCase());
+    const ciI=lbl=>colsL.findIndex(c=>c.includes(lbl.toLowerCase()));
+
+    const iName=ci('name');
+    const iSubj=ci('subject');
+    const iDate=ci('created at');
+    const iSent=ci('emails sent');
+    const iDlvrd=ci('emails delivered');
+    const iOpened=ci('emails opened');
+    const iClicked=ci('emails clicked');
+    const iOpenR=ci('open ratio');
+    const iClickR=ci('click ratio');
+    const iCtr=ci('click through ratio');
+    const iHBR=ci('hard bounce ratio');
+    const iUnsub=ci('emails unsubscribed');
+    // Exact match first, fallback to includes
+    const iCampName=ci('campaign name')>=0?ci('campaign name'):ciI('campaign name');
+    const iWFNames=ci('workflow names')>=0?ci('workflow names'):ciI('workflow names');
+    // Last unsubscribed ratio column
+    const urI=colsL.reduce((a,c,i)=>{if(c.includes('unsubscribed ratio'))a.push(i);return a;},[]);
+    const iUnsubR=urI.length?urI[urI.length-1]:-1;
+
+    console.log('Column map:', {
+      iName,iSubj,iDate,iSent,iDlvrd,iOpenR,iClickR,iCtr,iHBR,iCampName,iWFNames,iUnsubR,
+      campLabel:cols[iCampName], wfLabel:cols[iWFNames]
+    });
+
+    const cell=(row,i)=>(i>=0&&row.c&&row.c[i]&&row.c[i].v!=null)?row.c[i].v:null;
+
+    allSent=[]; allUnsent=[];
+    tbl.rows.forEach(row=>{
+      const name=String(cell(row,iName)||'').trim();
+      if(!name||name.length<3||/^(NO_HEADER|checksum)/i.test(name)) return;
+
+      let dateStr='';
+      const rawD=cell(row,iDate);
+      if(rawD){
+        const d=rawD instanceof Date?rawD:new Date(String(rawD).replace(/^Date\((\d+),(\d+),(\d+).*\)$/,
+          (_,y,m,d)=>`${y}-${String(+m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`));
+        if(!isNaN(d)) dateStr=d.toISOString().slice(0,10);
+      }
+
+      const sentVal=pN(cell(row,iSent))||0;
+      const wfRaw=cell(row,iWFNames);
+      const wfList=parseWF(wfRaw);
+      const campName=String(cell(row,iCampName)||'').trim();
+
+      const base={name,dateStr,subject:String(cell(row,iSubj)||'').trim(),
+        year:dateStr?dateStr.slice(0,4):'',country:ctry(name),campaignName:campName,workflowNames:wfList};
+
+      if(sentVal===0){
+        allUnsent.push(base);
+      } else {
+        allSent.push({...base,
+          sent:sentVal,
+          delivered:pN(cell(row,iDlvrd))||0,
+          opened:pN(cell(row,iOpened))||0,
+          clicked:pN(cell(row,iClicked))||0,
+          openR:pN(cell(row,iOpenR)),
+          clickR:pN(cell(row,iClickR)),
+          ctr:pN(cell(row,iCtr)),
+          hardBounceR:pN(cell(row,iHBR)),
+          unsub:pN(cell(row,iUnsub))||0,
+          unsubR:pN(cell(row,iUnsubR)),
+        });
+      }
+    });
+
+    document.getElementById('loading').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('ts').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+
+    buildFilters();
+    // Apply immediately — reactive from the start
+    applyFilters();
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    const err=document.getElementById('err');
+    err.style.display='block';
+    err.innerHTML=`<strong>Error:</strong> ${e.message}`;
+  }
+}
+
+// ── BUILD FILTERS ──────────────────────────────────────────────────────────────
+function buildFilters(){
+  const years=[...new Set([...allSent,...allUnsent].map(r=>r.year).filter(Boolean))].sort().reverse();
+  const fy=document.getElementById('f-year');
+  fy.innerHTML='<option value="all">Todos los años</option>'+years.map(y=>`<option value="${y}"${y==='2026'?' selected':''}>${y}</option>`).join('');
+  fy.addEventListener('change',applyFilters); // reactive
+
+  buildMs('w-country',[{v:'MX',l:'MX — México'},{v:'CL',l:'CL — Chile'},{v:'NA',l:'No especifica'}]);
+
+  // Campaign Names from real column
+  const camps=[...new Set(allSent.map(r=>r.campaignName).filter(Boolean))].sort();
+  buildMs('w-campaign',camps.map(v=>({v,l:v})));
+
+  // Workflow Names from real column — expand arrays, deduplicate
+  const wfSet=new Set();
+  [...allSent,...allUnsent].forEach(r=>r.workflowNames.forEach(w=>{if(w) wfSet.add(w);}));
+  const wfs=[...wfSet].sort();
+  buildMs('w-workflow',wfs.length?wfs.map(v=>({v,l:v})):[{v:'(sin workflow)',l:'Sin workflow asignado'}]);
+
+  // Date inputs — reactive
+  document.getElementById('f-from').value='2026-01-01';
+  document.getElementById('f-to').value=new Date().toISOString().slice(0,10);
+  document.getElementById('f-from').addEventListener('change',applyFilters);
+  document.getElementById('f-to').addEventListener('change',applyFilters);
+}
+
+// ── MULTISELECT ────────────────────────────────────────────────────────────────
+function buildMs(wrapId,items){
+  const wrap=document.getElementById(wrapId);
+  const bId='b-'+wrapId, dId='d-'+wrapId;
+  wrap.innerHTML=`
+    <button class="ms-btn" id="${bId}" onclick="toggleMs('${dId}','${bId}',event)">
+      <span class="ms-text" id="t-${wrapId}">Todos</span>
+      <span class="ms-badge" id="n-${wrapId}"></span>
+      <span class="ms-arrow">▼</span>
+    </button>
+    <div class="ms-dd" id="${dId}">
+      <div class="ms-search"><input type="text" placeholder="Buscar…" oninput="msSearch(this,'o-${wrapId}')"></div>
+      <div class="ms-opts" id="o-${wrapId}">
+        <label class="ms-opt ms-all">
+          <input type="checkbox" checked onchange="msAll(this,'o-${wrapId}','${wrapId}')">
+          <span class="ms-lbl" style="font-weight:600;color:var(--blue)">Seleccionar todos</span>
+        </label>
+        ${items.map(({v,l})=>`<label class="ms-opt" data-s="${l.toLowerCase()}">
+          <input type="checkbox" value="${v}" checked onchange="msUpdate('${wrapId}')">
+          <span class="ms-lbl" title="${l}">${l}</span>
+        </label>`).join('')}
+      </div>
+    </div>`;
+}
+
+function msSearch(inp,optsId){
+  const q=inp.value.toLowerCase();
+  document.querySelectorAll(`#${optsId} .ms-opt:not(.ms-all)`).forEach(o=>{o.style.display=o.dataset.s.includes(q)?'':'none';});
+}
+
+function toggleMs(dId,bId,e){
+  if(e) e.stopPropagation();
+  document.querySelectorAll('.ms-dd').forEach(d=>{if(d.id!==dId){d.classList.remove('open');}});
+  document.querySelectorAll('.ms-btn').forEach(b=>{if(b.id!==bId)b.classList.remove('open');});
+  const dd=document.getElementById(dId), btn=document.getElementById(bId);
+  const opening=!dd.classList.contains('open');
+  dd.classList.toggle('open',opening);
+  btn.classList.toggle('open',opening);
+  if(opening){
+    // Position using getBoundingClientRect
+    const r=btn.getBoundingClientRect();
+    dd.style.left=r.left+'px';
+    dd.style.width=Math.max(r.width,230)+'px';
+    dd.style.bottom='';
+    const below=r.bottom+290;
+    if(below>window.innerHeight){
+      dd.style.top='';
+      dd.style.bottom=(window.innerHeight-r.top+4)+'px';
+    } else {
+      dd.style.top=(r.bottom+4)+'px';
+    }
+  }
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.ms-wrap')){
+    document.querySelectorAll('.ms-dd').forEach(d=>d.classList.remove('open'));
+    document.querySelectorAll('.ms-btn').forEach(b=>b.classList.remove('open'));
+  }
+});
+window.addEventListener('scroll',()=>{
+  document.querySelectorAll('.ms-dd.open').forEach(dd=>{
+    const bId='b-'+dd.id.replace('d-','');
+    const btn=document.getElementById(bId);
+    if(btn){const r=btn.getBoundingClientRect();dd.style.top=(r.bottom+4)+'px';dd.style.left=r.left+'px';}
+  });
+},true);
+
+function msAll(cb,optsId,wId){
+  document.querySelectorAll(`#${optsId} .ms-opt:not(.ms-all) input`).forEach(i=>i.checked=cb.checked);
+  msUpdate(wId);
+}
+function msUpdate(wId){
+  const all=[...document.querySelectorAll(`#o-${wId} .ms-opt:not(.ms-all) input`)];
+  const chk=all.filter(i=>i.checked);
+  const allCb=document.querySelector(`#o-${wId} .ms-all input`);
+  if(allCb) allCb.checked=chk.length===all.length;
+  const lbl=document.getElementById('t-'+wId);
+  const badge=document.getElementById('n-'+wId);
+  const isAll=chk.length===all.length||chk.length===0;
+  if(lbl) lbl.textContent=isAll?'Todos':chk.length===1?chk[0].value:`${chk.length} sel.`;
+  if(badge){badge.textContent=chk.length;badge.className='ms-badge'+(isAll?'':' on');}
+  applyFilters(); // REACTIVE — update table immediately
+}
+function msSel(wId){
+  const all=[...document.querySelectorAll(`#o-${wId} .ms-opt:not(.ms-all) input`)];
+  const chk=all.filter(i=>i.checked);
+  return chk.length===all.length||chk.length===0?null:new Set(chk.map(c=>c.value));
+}
+function msReset(wId){
+  document.querySelectorAll(`#o-${wId} input[type=checkbox]`).forEach(cb=>cb.checked=true);
+  msUpdate(wId); // this calls applyFilters
+}
+
+// ── APPLY FILTERS ──────────────────────────────────────────────────────────────
+function applyFilters(){
+  const year=document.getElementById('f-year').value;
+  const from=document.getElementById('f-from').value;
+  const to=document.getElementById('f-to').value;
+  const sCt=msSel('w-country');
+  const sCn=msSel('w-campaign');
+  const sWf=msSel('w-workflow');
+
+  const filt=r=>{
+    if(year!=='all'&&r.year!==year) return false;
+    if(sCt&&!sCt.has(r.country)) return false;
+    // Campaign Name filter — exact match on campaignName field
+    if(sCn){
+      if(!r.campaignName||!sCn.has(r.campaignName)) return false;
+    }
+    // Workflow filter — row passes if ANY of its workflows is in selection
+    if(sWf){
+      const has=r.workflowNames.some(w=>sWf.has(w));
+      const noWf=r.workflowNames.length===0&&sWf.has('(sin workflow)');
+      if(!has&&!noWf) return false;
+    }
+    if(from&&r.dateStr&&r.dateStr<from) return false;
+    if(to&&r.dateStr&&r.dateStr>to) return false;
+    return true;
+  };
+
+  filtSent=allSent.filter(filt);
+  filtUnsent=allUnsent.filter(filt);
+
+  // Chips
+  const tags=[];
+  if(year!=='all') tags.push({l:`Año: ${year}`,a:"document.getElementById('f-year').value='all';applyFilters()"});
+  if(sCt) tags.push({l:`País: ${[...sCt].join(', ')}`,a:"msReset('w-country')"});
+  if(sCn) tags.push({l:`${[...sCn].length} campaña(s)`,a:"msReset('w-campaign')"});
+  if(sWf) tags.push({l:`${[...sWf].length} workflow(s)`,a:"msReset('w-workflow')"});
+  const df=from?fD(from):'', dt=to?fD(to):'';
+  if(df||dt) tags.push({l:`Fechas: ${df} → ${dt}`,a:''});
+  document.getElementById('chips').innerHTML=
+    tags.map(t=>`<span class="chip">${t.l}${t.a?`<span class="chip-x" onclick="${t.a}">×</span>`:''}</span>`).join('');
+  document.getElementById('fh-count').textContent=`${filtSent.length} / ${allSent.length} campañas enviadas`;
+
+  render();
+}
+
+function resetFilters(){
+  document.getElementById('f-year').value='2026';
+  document.getElementById('f-from').value='2026-01-01';
+  document.getElementById('f-to').value=new Date().toISOString().slice(0,10);
+  ['w-country','w-campaign','w-workflow'].forEach(id=>{
+    document.querySelectorAll(`#o-${id} input[type=checkbox]`).forEach(cb=>cb.checked=true);
+    // Update labels without triggering applyFilters multiple times
+    const all=[...document.querySelectorAll(`#o-${id} .ms-opt:not(.ms-all) input`)];
+    const lbl=document.getElementById('t-'+id);
+    const badge=document.getElementById('n-'+id);
+    if(lbl) lbl.textContent='Todos';
+    if(badge){badge.textContent='';badge.className='ms-badge';}
+    const allCb=document.querySelector(`#o-${id} .ms-all input`);
+    if(allCb) allCb.checked=true;
+  });
+  applyFilters();
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  activeTab=tab;
+  document.getElementById('panel-sent').style.display=tab==='sent'?'block':'none';
+  document.getElementById('panel-unsent').style.display=tab==='unsent'?'block':'none';
+  document.getElementById('tab-sent').className='tab'+(tab==='sent'?' on':'');
+  document.getElementById('tab-unsent').className='tab'+(tab==='unsent'?' on':'');
+}
+
+// ── SORT ─────────────────────────────────────────────────────────────────────
+function s(k){sDir=sKey===k?sDir*-1:-1;sKey=k;render();}
+function u(k){uDir=uKey===k?uDir*-1:-1;uKey=k;render();}
+
+function doSort(arr,k,d){
+  return arr.slice().sort((a,b)=>{
+    let av=a[k],bv=b[k];
+    if(Array.isArray(av)) av=av.join(',');
+    if(Array.isArray(bv)) bv=bv.join(',');
+    if(av==null) av=d>0?Infinity:-Infinity;
+    if(bv==null) bv=d>0?Infinity:-Infinity;
+    return typeof av==='string'?av.localeCompare(bv,'es')*d:(av-bv)*d;
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(){
+  const dS=doSort(filtSent,sKey,sDir);
+  const dU=doSort(filtUnsent,uKey,uDir);
+
+  // Tab badges
+  document.getElementById('badge-sent').textContent=filtSent.length;
+  document.getElementById('badge-unsent').textContent=filtUnsent.length;
+
+  // Sort arrows — sent
+  ['name','dateStr','subject','campaignName','workflowNames','delivered','openR','clickR','ctr','hardBounceR','unsub','unsubR'].forEach(k=>{
+    const el=document.getElementById('a-'+k);
+    if(el) el.textContent=sKey===k?(sDir===1?'↑':'↓'):'↕';
+    const th=document.querySelector(`[onclick="s('${k}')"]`);
+    if(th) th.classList.toggle('sorted',sKey===k);
+  });
+  // Sort arrows — unsent
+  ['name','dateStr','subject','campaignName','workflowNames','country'].forEach(k=>{
+    const el=document.getElementById('u-'+k);
+    if(el) el.textContent=uKey===k?(uDir===1?'↑':'↓'):'↕';
+    const th=document.querySelector(`[onclick="u('${k}')"]`);
+    if(th) th.classList.toggle('sorted',uKey===k);
+  });
+
+  // KPIs
+  const ws=filtSent;
+  const totD=ws.reduce((a,r)=>a+r.delivered,0);
+  const totC=ws.reduce((a,r)=>a+r.clicked,0);
+  const aO=ws.length?ws.reduce((a,r)=>a+(r.openR||0),0)/ws.length:0;
+  const aCl=ws.length?ws.reduce((a,r)=>a+(r.clickR||0),0)/ws.length:0;
+  const aCt=ws.length?ws.reduce((a,r)=>a+(r.ctr||0),0)/ws.length:0;
+  const pA=allSent.length?(ws.length/allSent.length*100):0;
+  document.getElementById('kpi-row').innerHTML=`
+    <div class="kpi"><div class="tip">Total emails entregados al destinatario</div>
+      <div class="kpi-icon">📨</div><div class="kpi-label">Envíos totales</div><div class="kpi-value">${totD.toLocaleString('es-CL')}</div></div>
+    <div class="kpi"><div class="tip">Promedio % apertura sobre campañas enviadas</div>
+      <div class="kpi-icon">📬</div><div class="kpi-label">% Apertura prom.</div><div class="kpi-value blue">${aO.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="tip">Promedio % clicks sobre emails entregados</div>
+      <div class="kpi-icon">👆</div><div class="kpi-label">% Clicks prom.</div><div class="kpi-value blue">${aCl.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="tip">CTR = clicks únicos / entregados × 100</div>
+      <div class="kpi-icon">📈</div><div class="kpi-label">CTR prom.</div><div class="kpi-value blue">${aCt.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="tip">Total clicks registrados en el período</div>
+      <div class="kpi-icon">🖱️</div><div class="kpi-label">N. Clicks totales</div><div class="kpi-value">${totC.toLocaleString('es-CL')}</div></div>
+    <div class="kpi"><div class="tip">% campañas con envíos vs total cargado</div>
+      <div class="kpi-icon">🏆</div><div class="kpi-label">% Campañas activas</div><div class="kpi-value">${pA.toFixed(1)}%</div></div>`;
+
+  // TOPS
+  function topC(title,type,items,vk){
+    const cls=type==='best'?'best':'worst',icon=cls==='best'?'🏆':'⚠️';
+    if(!items.length) return `<div class="top-card"><div class="top-title ${cls}">${icon} ${title}</div><span style="color:var(--muted);font-size:12px">Sin datos</span></div>`;
+    return `<div class="top-card"><div class="top-title ${cls}">${icon} ${title}</div>
+      <div class="top-items">${items.map((r,i)=>`<div class="top-item ${cls}">
+        <div class="top-rank ${cls}">#${i+1}</div>
+        <div class="top-name" title="${r.name}">${r.name}</div>
+        <div class="top-val ${cls}">${r[vk].toFixed(1)}%</div>
+      </div>`).join('')}</div></div>`;
+  }
+  const wO=ws.filter(r=>r.openR!==null), wC=ws.filter(r=>r.ctr!==null);
+  document.getElementById('tops-grid').innerHTML=
+    topC('Top 3 — Mejor % Apertura','best',wO.slice().sort((a,b)=>b.openR-a.openR).slice(0,3),'openR')+
+    topC('Top 3 — Mejor CTR (%)','best',wC.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,3),'ctr')+
+    topC('Top 3 — Peor % Apertura','worst',wO.slice().sort((a,b)=>a.openR-b.openR).slice(0,3),'openR')+
+    topC('Top 3 — Peor CTR (%)','worst',wC.slice().sort((a,b)=>a.ctr-b.ctr).slice(0,3),'ctr');
+
+  // Summary
+  const dates=filtSent.map(r=>r.dateStr).filter(Boolean).sort();
+  const df=dates.length?fD(dates[0]):'—', dt=dates.length?fD(dates[dates.length-1]):'—';
+  document.getElementById('summary-bar').innerHTML=
+    `📋 Mostrando <strong>${filtSent.length} campañas enviadas</strong> entre <strong>${df}</strong> y <strong>${dt}</strong> &nbsp;·&nbsp; No enviadas: <strong>${filtUnsent.length}</strong>`;
+
+  // TABLE SENT
+  const tb=document.getElementById('tbody-sent');
+  if(!dS.length){
+    tb.innerHTML='<tr class="empty"><td colspan="12">Sin resultados para los filtros aplicados</td></tr>';
+  } else {
+    tb.innerHTML=dS.map(r=>{
+      const bc=r.country==='MX'?'bmx':r.country==='CL'?'bcl':'bna';
+      const bl=r.country==='MX'?'MX':r.country==='CL'?'CL':'—';
+      const wf=r.workflowNames.length?r.workflowNames.join(', '):'—';
+      return `<tr>
+        <td><div class="name-cell"><span class="badge ${bc}">${bl}</span><span class="name-text" title="${r.name}">${r.name}</span></div></td>
+        <td style="color:var(--muted);font-size:11px">${fD(r.dateStr)}</td>
+        <td title="${r.subject}" style="overflow:hidden;text-overflow:ellipsis">${r.subject||'—'}</td>
+        <td title="${r.campaignName}" style="overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px">${r.campaignName||'—'}</td>
+        <td title="${wf}" style="overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px">${wf}</td>
+        <td class="num num-v">${fN(r.delivered)}</td>
+        <td class="num">${pct(r.openR,1,15)}</td>
+        <td class="num">${pct(r.clickR,1,5)}</td>
+        <td class="num">${pct(r.ctr,1,5)}</td>
+        <td class="num">${pct(r.hardBounceR,1,5)}</td>
+        <td class="num num-v">${fN(r.unsub)}</td>
+        <td class="num">${pct(r.unsubR,1,2)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // TABLE UNSENT
+  const tu=document.getElementById('tbody-unsent');
+  if(!dU.length){
+    tu.innerHTML='<tr class="empty"><td colspan="6">Sin campañas no enviadas con los filtros actuales</td></tr>';
+  } else {
+    tu.innerHTML=dU.map(r=>{
+      const bc=r.country==='MX'?'bmx':r.country==='CL'?'bcl':'bna';
+      const bl=r.country==='MX'?'MX':r.country==='CL'?'CL':'—';
+      const wf=r.workflowNames.length?r.workflowNames.join(', '):'—';
+      return `<tr>
+        <td><div class="name-cell"><span class="badge ${bc}">${bl}</span><span class="name-text" title="${r.name}">${r.name}</span></div></td>
+        <td style="color:var(--muted);font-size:11px">${fD(r.dateStr)}</td>
+        <td title="${r.subject}" style="overflow:hidden;text-overflow:ellipsis">${r.subject||'—'}</td>
+        <td title="${r.campaignName}" style="overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px">${r.campaignName||'—'}</td>
+        <td title="${wf}" style="overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px">${wf}</td>
+        <td>${r.country==='MX'?'México':r.country==='CL'?'Chile':'No especifica'}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportCSV(){
+  const isSent=activeTab==='sent';
+  const data=isSent?doSort(filtSent,sKey,sDir):doSort(filtUnsent,uKey,uDir);
+  let h,rows;
+  if(isSent){
+    h=['Campaña','Fecha','Asunto','Nombre Campaña','Workflows','Entregados','% Apertura','% Clicks','CTR (%)','% Hard Bounce','Cancelaciones','% Cancelación'];
+    rows=data.map(r=>[`"${r.name.replace(/"/g,'""')}"`,fD(r.dateStr),`"${(r.subject||'').replace(/"/g,'""')}"`,`"${r.campaignName.replace(/"/g,'""')}"`,`"${r.workflowNames.join('; ')}"`,r.delivered,r.openR!==null?r.openR.toFixed(1)+'%':'',r.clickR!==null?r.clickR.toFixed(1)+'%':'',r.ctr!==null?r.ctr.toFixed(1)+'%':'',r.hardBounceR!==null?r.hardBounceR.toFixed(1)+'%':'',r.unsub,r.unsubR!==null?r.unsubR.toFixed(1)+'%':''].join(','));
+  } else {
+    h=['Campaña','Fecha','Asunto','Nombre Campaña','Workflows','País'];
+    rows=data.map(r=>[`"${r.name.replace(/"/g,'""')}"`,fD(r.dateStr),`"${(r.subject||'').replace(/"/g,'""')}"`,`"${r.campaignName.replace(/"/g,'""')}"`,`"${r.workflowNames.join('; ')}"`,r.country==='MX'?'México':r.country==='CL'?'Chile':'No especifica'].join(','));
+  }
+  const blob=new Blob(['\ufeff'+[h.join(','),...rows].join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`destacame-${activeTab}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+load();
+setInterval(load,5*60*1000);
+</script>
+</body>
+</html>
